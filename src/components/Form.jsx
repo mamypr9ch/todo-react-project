@@ -1,26 +1,25 @@
+
 import { useState } from "react";
 
 function Form(props) {
-  const [name, setName] = useState('');
+  const [name, setName] = useState("");
+  const [projectId, setProjectId] = useState("");
 
-  // NOTE: As written, this function has a bug: it doesn't prevent the user
-  // from submitting an empty form. This is left as an exercise for developers
-  // working through MDN's React tutorial.
   function handleSubmit(event) {
     event.preventDefault();
-    props.addTask(name);
-    setName("");
-  }
 
-  function handleChange(event) {
-    setName(event.target.value);
+    if (!name.trim()) return;
+
+    props.addTask(name, projectId);
+    setName("");
+    setProjectId("");
   }
 
   return (
     <form onSubmit={handleSubmit}>
       <h2 className="label-wrapper">
         <label htmlFor="new-todo-input" className="label__lg">
-          What needs to be done?
+          Новая задача
         </label>
       </h2>
 
@@ -28,13 +27,32 @@ function Form(props) {
         type="text"
         id="new-todo-input"
         className="input input__lg"
-        name="text"
-        autoComplete="off"
+        placeholder="Введите название задачи"
         value={name}
-        onChange={handleChange}
+        onChange={event => setName(event.target.value)}
+        required
       />
+
+      <label htmlFor="task-project">
+        Выберите проект:
+      </label>
+
+      <select
+        id="task-project"
+        value={projectId}
+        onChange={event => setProjectId(event.target.value)}
+      >
+        <option value="">Без проекта</option>
+
+        {props.projects.map(project => (
+          <option key={project.id} value={project.id}>
+            {project.name}
+          </option>
+        ))}
+      </select>
+
       <button type="submit" className="btn btn__primary btn__lg">
-        Add
+        Добавить задачу
       </button>
     </form>
   );

@@ -1,109 +1,139 @@
-import { useEffect, useRef, useState } from "react";
 
-function usePrevious(value) {
-  const ref = useRef(null);
-  useEffect(() => {
-    ref.current = value;
-  });
-  return ref.current;
-}
+import { useEffect, useRef, useState } from "react";
 
 function Todo(props) {
   const [isEditing, setEditing] = useState(false);
-  const [newName, setNewName] = useState("");
+  const [newName, setNewName] = useState(props.name);
+  const [newProjectId, setNewProjectId] = useState(
+    props.projectId || ""
+  );
 
   const editFieldRef = useRef(null);
   const editButtonRef = useRef(null);
 
-  const wasEditing = usePrevious(isEditing);
-
-  function handleChange(event) {
-    setNewName(event.target.value);
-  }
-
-  // NOTE: As written, this function has a bug: it doesn't prevent the user
-  // from submitting an empty form. This is left as an exercise for developers
-  // working through MDN's React tutorial.
   function handleSubmit(event) {
     event.preventDefault();
-    props.editTask(props.id, newName);
-    setNewName("");
+
+    if (!newName.trim()) return;
+
+    props.editTask(props.id, newName, newProjectId);
+
     setEditing(false);
   }
+
+  useEffect(() => {
+    if (isEditing) {
+      setNewName(props.name);
+      setNewProjectId(props.projectId || "");
+      editFieldRef.current?.focus();
+    }
+  }, [isEditing, props.name, props.projectId]);
 
   const editingTemplate = (
     <form className="stack-small" onSubmit={handleSubmit}>
       <div className="form-group">
-        <label className="todo-label" htmlFor={props.id}>
-          New name for {props.name}
+        <label className="todo-label" htmlFor={`edit-${props.id}`}>
+          Название задачи
         </label>
+
         <input
-          id={props.id}
+          id={`edit-${props.id}`}
           className="todo-text"
           type="text"
           value={newName}
-          onChange={handleChange}
+          onChange={event => setNewName(event.target.value)}
           ref={editFieldRef}
+          required
         />
       </div>
+
+      <div className="form-group">
+        <label htmlFor={`project-${props.id}`}>
+          Перенести в проект:
+        </label>
+
+        <select
+          id={`project-${props.id}`}
+          value={newProjectId}
+          onChange={event => setNewProjectId(event.target.value)}
+        >
+          <option value="">Без проекта</option>
+
+          {props.projects.map(project => (
+            <option key={project.id} value={project.id}>
+              {project.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <div className="btn-group">
         <button
           type="button"
           className="btn todo-cancel"
-          onClick={() => setEditing(false)}>
-          Cancel
-          <span className="visually-hidden">renaming {props.name}</span>
+          onClick={() => setEditing(false)}
+        >
+          Отмена
         </button>
+
         <button type="submit" className="btn btn__primary todo-edit">
-          Save
-          <span className="visually-hidden">new name for {props.name}</span>
+          Сохранить
         </button>
       </div>
     </form>
+  );
+
+  const project = props.projects.find(
+    item => item.id === props.projectId
   );
 
   const viewTemplate = (
     <div className="stack-small">
       <div className="c-cb">
         <input
-          id={props.id}
+          id={`task-${props.id}`}
           type="checkbox"
-          defaultChecked={props.completed}
+          checked={props.completed}
           onChange={() => props.toggleTaskCompleted(props.id)}
         />
-        <label className="todo-label" htmlFor={props.id}>
+
+        <label className="todo-label" htmlFor={`task-${props.id}`}>
           {props.name}
         </label>
       </div>
+
+      <p>
+        <small>
+          Проект: {project ? project.name : "Без проекта"}
+        </small>
+      </p>
+
       <div className="btn-group">
         <button
           type="button"
           className="btn"
-          onClick={() => {
-            setEditing(true);
-          }}
-          ref={editButtonRef}>
-          Edit <span className="visually-hidden">{props.name}</span>
+          onClick={() => setEditing(true)}
+          ref={editButtonRef}
+        >
+          Изменить
         </button>
+
         <button
           type="button"
           className="btn btn__danger"
-          onClick={() => props.deleteTask(props.id)}>
-          Delete <span className="visually-hidden">{props.name}</span>
+          onClick={() => props.deleteTask(props.id)}
+        >
+          Удалить
         </button>
       </div>
     </div>
   );
 
-  useEffect(() => {
-    if (!wasEditing && isEditing) {
-      editFieldRef.current.focus();
-    } else if (wasEditing && !isEditing) {
-      editButtonRef.current.focus();
-    }
-  }, [wasEditing, isEditing]);
-
-  return <li className="todo">{isEditing ? editingTemplate : viewTemplate}</li>;
+  return (
+    <li className="todo">
+      {isEditing ? editingTemplate : viewTemplate}
+    </li>
+  );
 }
 
 export default Todo;
