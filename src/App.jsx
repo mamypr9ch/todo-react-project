@@ -1,8 +1,21 @@
+
 import { useState, useEffect, useRef } from "react";
 import Form from "./components/Form";
 import FilterButton from "./components/FilterButton";
 import Todo from "./components/Todo";
 import { nanoid } from "nanoid";
+
+import {
+  addProject as addProjectToList,
+  renameProject as renameProjectInList,
+  canDeleteProject,
+  deleteProject as deleteProjectFromList,
+  addTask as addTaskToList,
+  toggleTaskCompleted as toggleTaskInList,
+  deleteTask as deleteTaskFromList,
+  editTask as editTaskInList,
+  filterTasks
+} from "./modules/projectsModule.js";
 
 function usePrevious(value) {
   const ref = useRef(null);
@@ -25,10 +38,13 @@ const FILTER_NAMES = Object.keys(FILTER_MAP);
 function App(props) {
   const [tasks, setTasks] = useState(() => {
     const saved = localStorage.getItem("todo-tasks");
-    return saved ? JSON.parse(saved) : props.tasks.map(task => ({
-      ...task,
-      projectId: null
-    }));
+
+    return saved
+      ? JSON.parse(saved)
+      : props.tasks.map(task => ({
+        ...task,
+        projectId: null
+      }));
   });
 
   const [projects, setProjects] = useState(() => {
@@ -61,31 +77,24 @@ function App(props) {
       name
     };
 
-    setProjects([...projects, project]);
+    setProjects(addProjectToList(projects, project));
     setProjectName("");
   }
 
   function renameProject(id, newName) {
-    const name = newName.trim();
+    if (!newName.trim()) return;
 
-    if (!name) return;
-
-    setProjects(projects.map(project =>
-      project.id === id ? { ...project, name } : project
-    ));
-
+    setProjects(renameProjectInList(projects, id, newName));
     setEditingProject(null);
   }
 
   function deleteProject(id) {
-    const hasTasks = tasks.some(task => task.projectId === id);
-
-    if (hasTasks) {
+    if (!canDeleteProject(tasks, id)) {
       setMessage("Нельзя удалить проект, пока в нём есть задачи!");
       return;
     }
 
-    setProjects(projects.filter(project => project.id !== id));
+    setProjects(deleteProjectFromList(projects, id));
 
     if (selectedProject === id) {
       setSelectedProject("all");
@@ -104,46 +113,28 @@ function App(props) {
       projectId: projectId || null
     };
 
-    setTasks([...tasks, newTask]);
+    setTasks(addTaskToList(tasks, newTask));
   }
 
   function toggleTaskCompleted(id) {
-    setTasks(tasks.map(task =>
-      task.id === id
-        ? { ...task, completed: !task.completed }
-        : task
-    ));
+    setTasks(toggleTaskInList(tasks, id));
   }
 
   function deleteTask(id) {
-    setTasks(tasks.filter(task => task.id !== id));
+    setTasks(deleteTaskFromList(tasks, id));
   }
 
   function editTask(id, newName, projectId) {
     if (!newName.trim()) return;
 
-    setTasks(tasks.map(task =>
-      task.id === id
-        ? {
-          ...task,
-          name: newName.trim(),
-          projectId: projectId || null
-        }
-        : task
-    ));
+    setTasks(editTaskInList(tasks, id, newName, projectId));
   }
 
-  const filteredTasks = tasks.filter(task => {
-    const matchesStatus = FILTER_MAP[filter](task);
-
-    const matchesProject =
-      selectedProject === "all" ||
-      (selectedProject === "none"
-        ? task.projectId === null
-        : task.projectId === selectedProject);
-
-    return matchesStatus && matchesProject;
-  });
+  const filteredTasks = filterTasks(
+    tasks,
+    filter,
+    selectedProject
+  );
 
   function renderTasks(taskArray) {
     return taskArray.map(task => (
@@ -201,6 +192,7 @@ function App(props) {
             value={projectName}
             onChange={event => setProjectName(event.target.value)}
           />
+
           <button type="submit" className="btn btn__primary">
             Добавить проект
           </button>
@@ -220,10 +212,14 @@ function App(props) {
             <li key={project.id}>
               {editingProject === project.id ? (
                 <form
-onSubmit={event => {
-                  event.preventDefault();
-                  renameProject(project.id, event.target.projectName.value);
-                }}>
+                  onSubmit={event => {
+                    event.preventDefault();
+                    renameProject(
+                      project.id,
+                      event.target.projectName.value
+                    );
+                  }}
+                >
                   <input
                     name="projectName"
                     defaultValue={project.name}
@@ -231,9 +227,9 @@ onSubmit={event => {
                   />
 
                   <button type="submit">Сохранить</button>
+
                   <button
                     type="button"
-
                     onClick={() => setEditingProject(null)}
                   >
                     Отмена
@@ -242,12 +238,14 @@ onSubmit={event => {
               ) : (
                 <>
                   {project.name}
+
                   <button
                     type="button"
                     onClick={() => setEditingProject(project.id)}
                   >
                     Переименовать
                   </button>
+
                   <button
                     type="button"
                     onClick={() => deleteProject(project.id)}
@@ -270,11 +268,13 @@ onSubmit={event => {
         onChange={event => setSelectedProject(event.target.value)}
       >
         <option value="all">Все задачи</option>
+
         {projects.map(project => (
           <option key={project.id} value={project.id}>
             {project.name}
           </option>
         ))}
+
         <option value="none">Без проекта</option>
       </select>
 
@@ -291,6 +291,7 @@ onSubmit={event => {
       {selectedProject === "all" ? (
         <>
           <h3>Задачи по проектам</h3>
+
           {projects.map(project => {
             const projectTasks = assignedTasks.filter(
               task => task.projectId === project.id
@@ -301,6 +302,7 @@ onSubmit={event => {
             return (
               <section key={project.id}>
                 <h3>{project.name}</h3>
+
                 <ul className="todo-list">
                   {renderTasks(projectTasks)}
                 </ul>
@@ -309,6 +311,7 @@ onSubmit={event => {
           })}
 
           <h3>Без проекта</h3>
+
           <ul className="todo-list">
             {renderTasks(unassignedTasks)}
           </ul>

@@ -1,0 +1,32 @@
+{
+  "projects": [
+    {
+      "id": "p1",
+      "name": "РЈС‡С‘Р±Р°"
+    },
+    {
+      "id": "p2",
+      "name": "Р Р°Р±РѕС‚Р°"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t1",
+      "name": "РџРѕРґРіРѕС‚РѕРІРёС‚СЊ Р»Р°Р±РѕСЂР°С‚РѕСЂРЅСѓСЋ",
+      "completed": false,
+      "projectId": "p1"
+    },
+    {
+      "id": "t2",
+      "name": "РЎРґР°С‚СЊ РѕС‚С‡С‘С‚",
+      "completed": true,
+      "projectId": "p2"
+    },
+    {
+      "id": "t3",
+      "name": "РљСѓРїРёС‚СЊ РїСЂРѕРґСѓРєС‚С‹",
+      "completed": false,
+      "projectId": null
+    }
+  ]
+}

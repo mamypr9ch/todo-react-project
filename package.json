@@ -1,3 +1,4 @@
+
 {
   "name": "moz-todo-react",
   "version": "0.3.0",
@@ -8,6 +9,7 @@
     "dev": "vite --port 3000 --open",
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
+    "test": "node --test tests/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
